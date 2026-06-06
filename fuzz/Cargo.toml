@@ -1,0 +1,41 @@
+# lamexfat fuzz targets (cargo-fuzz). Not published; isolated workspace so it is
+# never pulled into the library's build/deny graph.
+[package]
+name = "lamexfat-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+arbitrary = { version = "1", features = ["derive"] }
+
+[dependencies.lamexfat]
+path = ".."
+
+[[bin]]
+name = "open"
+path = "fuzz_targets/open.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "walk"
+path = "fuzz_targets/walk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "path"
+path = "fuzz_targets/path.rs"
+test = false
+doc = false
+bench = false
+
+# Keep this crate out of the parent's (absent) workspace and self-contained.
+[workspace]

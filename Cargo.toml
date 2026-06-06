@@ -6,7 +6,7 @@
 
 [package]
 name = "lamexfat"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2021"
 authors = [
     "Greg Lamberson <greg@lamco.io>",
@@ -33,6 +33,12 @@ include = [
 [dependencies]
 # Dependencies are added with the implementation (all permissive, upstream-cleared).
 
+[dev-dependencies]
+# Pure-Rust zstd decode for the committed .exfat.zst fixture (no C toolchain).
+ruzstd = "0.8"
+# Oracle hashing in the fixture tests.
+sha2 = "0.10"
+
 [features]
 default = []
 std = []
@@ -56,5 +62,24 @@ missing_errors_doc = "allow"
 module_name_repetitions = "allow"
 must_use_candidate = "allow"
 wildcard_imports = "deny"
-unwrap_used = "warn"
-expect_used = "warn"
+
+# lamexfat parses on-disk binary structures: numeric casting between
+# u8/u16/u32/u64/usize is pervasive in any binary parser (byte offsets become
+# usize indices, etc.). Allow the cast lints crate-wide rather than annotate
+# every read site.
+cast_lossless = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_sign_loss = "allow"
+# Doc comments reference on-disk exFAT field names (DataLength, NoFatChain,
+# SetChecksum, …) in prose; backticking every one is noise.
+doc_markdown = "allow"
+# Field/var names mirror the on-disk exFAT names; not ours to rename.
+similar_names = "allow"
+# The Error::token / VbrReason::token extractors have arms that each return a
+# same-named binding from differently-shaped variants — not mergeable.
+match_same_arms = "allow"
+
+# (unwrap_used / expect_used are intentionally not enabled: the library read
+# path is unwrap-free by construction, while the fixture tests assert on
+# known-good inputs where unwrap is the idiomatic, readable choice.)
