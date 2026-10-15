@@ -6,7 +6,7 @@ use alloc::{string::String, vec, vec::Vec};
 use crate::{
     block_read::{read_exact, BlockRead},
     dir::{self, EntrySet},
-    error::{Error, Result},
+    error::{Error, Result, VbrReason},
     file, name,
     path::Path,
     resolve,
@@ -73,21 +73,19 @@ impl<R: BlockRead> ExFat<R> {
     /// checksum), cache geometry, load the up-case table, and read the volume
     /// label. `device_size_bytes` is accepted for parity / future bounds checks.
     pub fn open(mut reader: R, _device_size_bytes: u64) -> Result<Self> {
-        let mut sec0 = [0u8; 512];
-        read_exact(&mut reader, 0, &mut sec0, "io_vbr")?;
-        let geo = vbr::parse(&sec0)?;
-
-        // Verify the 11-sector Main Boot Region checksum (stored in sector 11).
-        let bps = geo.bytes_per_sector as usize;
-        let mut region = vec![0u8; bps * 12];
-        read_exact(&mut reader, 0, &mut region, "io_vbr")?;
-        vbr::verify_boot_checksum(&region, bps)?;
+        // The Backup Boot Region (sectors 12 to 23) is a copy of the main one,
+        // there for when the main region is damaged.
+        let geo = match boot_region(&mut reader, 0, None) {
+            Ok(geo) => geo,
+            Err(main @ Error::BadVbr(_)) => backup_boot_region(&mut reader).ok_or(main)??,
+            Err(e) => return Err(e),
+        };
 
         let meta = dir::scan_root_meta(&mut reader, &geo)?;
-        let mut upcase = Upcase::ascii();
-        if let Some(cluster) = meta.upcase_cluster {
-            upcase.load(&mut reader, &geo, cluster)?;
-        }
+        let upcase = match meta.upcase {
+            Some(entry) => Upcase::load(&mut reader, &geo, &entry)?,
+            None => Upcase::ascii(),
+        };
         let label = meta
             .label
             .as_deref()
@@ -202,4 +200,36 @@ fn kind_of(es: &EntrySet) -> EntryKind {
     } else {
         EntryKind::Regular
     }
+}
+
+/// Read and check the 12-sector boot region at byte `start`: parse its boot
+/// sector, then verify the checksum in its last sector. With `bps`, the
+/// region must declare that sector size (it located the backup region).
+fn boot_region<R: BlockRead>(reader: &mut R, start: u64, bps: Option<u32>) -> Result<Geometry> {
+    let mut sec0 = [0u8; 512];
+    read_exact(reader, start, &mut sec0, "io_vbr")?;
+    let geo = vbr::parse(&sec0)?;
+    if bps.is_some_and(|b| b != geo.bytes_per_sector) {
+        return Err(Error::BadVbr(VbrReason::BadGeometry));
+    }
+    let sector = geo.bytes_per_sector as usize;
+    let mut region = vec![0u8; sector * 12];
+    read_exact(reader, start, &mut region, "io_vbr")?;
+    vbr::verify_boot_checksum(&region, sector)?;
+    Ok(geo)
+}
+
+/// The backup region starts 12 sectors in, and with the main boot sector
+/// unreadable the sector size is unknown, so each size exFAT allows is tried.
+/// `None` when no backup region checks out; a backup region that parses but
+/// names a refused feature returns that refusal.
+fn backup_boot_region<R: BlockRead>(reader: &mut R) -> Option<Result<Geometry>> {
+    for bps in [512u32, 1024, 2048, 4096] {
+        match boot_region(reader, 12 * u64::from(bps), Some(bps)) {
+            Ok(geo) => return Some(Ok(geo)),
+            Err(Error::BadVbr(_) | Error::Io { .. }) => {}
+            Err(e) => return Some(Err(e)),
+        }
+    }
+    None
 }

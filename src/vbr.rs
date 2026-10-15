@@ -62,6 +62,12 @@ pub(crate) fn parse(buf: &[u8]) -> Result<Geometry> {
         return Err(bad(VbrReason::BadBootSignature));
     }
 
+    // FileSystemRevision: byte 104 is the minor version, 105 the major. The
+    // spec has a reader refuse any major version but 1.
+    if buf.get(105) != Some(&1) {
+        return Err(Error::UnsupportedFeature("fs_revision"));
+    }
+
     let bps_shift = *buf.get(108).ok_or(bad(VbrReason::BadGeometry))?;
     let spc_shift = *buf.get(109).ok_or(bad(VbrReason::BadGeometry))?;
     // exFAT permits 512..=4096 B sectors (shift 9..=12) and a cluster up to
@@ -82,7 +88,7 @@ pub(crate) fn parse(buf: &[u8]) -> Result<Geometry> {
     let number_of_fats = *buf.get(110).ok_or(bad(VbrReason::BadGeometry))?;
 
     // Layout sanity: the FAT must precede the heap, the heap must hold the root,
-    // and a single FAT (2 only for the rare TexFAT, which we don't read).
+    // and one or two FATs.
     if !(1..=2).contains(&number_of_fats)
         || cluster_count == 0
         || root_cluster < 2
@@ -91,6 +97,11 @@ pub(crate) fn parse(buf: &[u8]) -> Result<Geometry> {
         || cluster_heap_offset < fat_offset.saturating_add(fat_length)
     {
         return Err(bad(VbrReason::BadGeometry));
+    }
+    // Two FATs mean TexFAT, where VolumeFlags.ActiveFat can make the second one
+    // current; reading the first would follow stale chains.
+    if number_of_fats == 2 {
+        return Err(Error::UnsupportedFeature("texfat"));
     }
 
     Ok(Geometry {
@@ -146,6 +157,7 @@ mod tests {
         b[100..104].copy_from_slice(&0x1234_5678u32.to_le_bytes());
         b[108] = 9; // bps_shift -> 512
         b[109] = 3; // spc_shift -> 8 sectors/cluster
+        b[105] = 1; // FileSystemRevision 1.0
         b[110] = 1; // number_of_fats
         b[510] = 0x55;
         b[511] = 0xAA;
@@ -188,10 +200,24 @@ mod tests {
             VbrReason::BadGeometry // root_cluster < 2
         );
         assert_eq!(reason(&|b| b[110] = 0), VbrReason::BadGeometry); // number_of_fats == 0
+        assert_eq!(reason(&|b| b[110] = 3), VbrReason::BadGeometry); // number_of_fats > 2
         assert_eq!(
             reason(&|b| b[88..92].copy_from_slice(&31u32.to_le_bytes())),
             VbrReason::BadGeometry // heap overlaps the FAT (24 + 8 = 32)
         );
+    }
+
+    #[test]
+    fn revision_and_texfat_are_refused_by_name() {
+        let mut b = valid_vbr();
+        b[105] = 2;
+        assert_eq!(
+            parse(&b).unwrap_err(),
+            Error::UnsupportedFeature("fs_revision")
+        );
+        let mut b = valid_vbr();
+        b[110] = 2;
+        assert_eq!(parse(&b).unwrap_err(), Error::UnsupportedFeature("texfat"));
     }
 
     #[test]

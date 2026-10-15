@@ -6,14 +6,14 @@
 
 [package]
 name = "lamexfat"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 authors = [
     "Greg Lamberson <greg@lamco.io>",
     "Lamco Development LLC <office@lamco.io>",
 ]
 license = "MIT OR Apache-2.0"
-description = "no_std read-only exFAT reader for UEFI bootloaders (removable media)"
+description = "Read-only no_std exFAT reader for UEFI bootloaders (removable media), from Lamco Development LLC"
 repository = "https://github.com/lamco-admin/lamexfat"
 homepage = "https://lamco.ai/products/lamboot/"
 readme = "README.md"
@@ -35,9 +35,9 @@ include = [
 
 [dev-dependencies]
 # Pure-Rust zstd decode for the committed .exfat.zst fixture (no C toolchain).
-ruzstd = "0.8"
+ruzstd = "0.9.1"
 # Oracle hashing in the fixture tests.
-sha2 = "0.10"
+sha2 = "0.11"
 
 [features]
 default = []

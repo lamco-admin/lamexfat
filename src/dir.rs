@@ -42,8 +42,16 @@ pub(crate) struct EntrySet {
 /// The up-case table + volume label locations found while scanning the root.
 #[derive(Default)]
 pub(crate) struct RootMeta {
-    pub upcase_cluster: Option<u32>,
+    pub upcase: Option<UpcaseEntry>,
     pub label: Option<Vec<u16>>,
+}
+
+/// Where the up-case table is, how long it is, and its `TableChecksum`.
+#[derive(Clone, Copy)]
+pub(crate) struct UpcaseEntry {
+    pub checksum: u32,
+    pub first_cluster: u32,
+    pub data_length: u64,
 }
 
 /// Read a directory's raw entry bytes (all clusters of its chain, up to the
@@ -211,7 +219,20 @@ pub(crate) fn scan_root_meta(reader: &mut impl BlockRead, geo: &Geometry) -> Res
     while i + ENTRY <= buf.len() {
         match buf[i] {
             TYPE_END => break,
-            TYPE_UPCASE => meta.upcase_cluster = u32_at(&buf, i + 20),
+            TYPE_UPCASE => {
+                meta.upcase = match (
+                    u32_at(&buf, i + 4),
+                    u32_at(&buf, i + 20),
+                    u64_at(&buf, i + 24),
+                ) {
+                    (Some(checksum), Some(first_cluster), Some(data_length)) => Some(UpcaseEntry {
+                        checksum,
+                        first_cluster,
+                        data_length,
+                    }),
+                    _ => None,
+                };
+            }
             TYPE_LABEL => {
                 let count = usize::from(buf[i + 1]).min(11);
                 let mut label = Vec::with_capacity(count);
