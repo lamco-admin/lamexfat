@@ -1,18 +1,18 @@
 # Copyright 2026 Lamco Development LLC
 #
 # Licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or the MIT
-# license <LICENSE-MIT>, at your option. Forked/vendored upstream portions
-# retain their own terms; see NOTICE.
+# license <LICENSE-MIT>, at your option, except the files vendored from
+# exfat-slim, which are Apache-2.0 only; see NOTICE.
 
 [package]
 name = "lamexfat"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 authors = [
     "Greg Lamberson <greg@lamco.io>",
     "Lamco Development LLC <office@lamco.io>",
 ]
-license = "MIT OR Apache-2.0"
+license = "(MIT OR Apache-2.0) AND Apache-2.0"
 description = "Read-only no_std exFAT reader for UEFI bootloaders (removable media), from Lamco Development LLC"
 repository = "https://github.com/lamco-admin/lamexfat"
 homepage = "https://lamco.ai/products/lamboot/"

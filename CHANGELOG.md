@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-10-15
+
+### Changed
+
+- **The license field states the vendored files' license.** `src/dir.rs`,
+  `src/fat.rs`, `src/upcase.rs` and `src/vbr.rs` come from exfat-slim and are
+  Apache-2.0 only, as their SPDX headers and `NOTICE` already said, but the
+  crate declared `MIT OR Apache-2.0`, which offered them under MIT too. The
+  field is `(MIT OR Apache-2.0) AND Apache-2.0` now, and the README's license
+  section says which files are which. Nothing in the code changed.
+
 ## [0.1.1] - 2026-10-15
 
 ### Fixed

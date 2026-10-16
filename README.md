@@ -3,7 +3,7 @@
 [![Crates.io](https://img.shields.io/crates/v/lamexfat.svg)](https://crates.io/crates/lamexfat)
 [![Docs.rs](https://docs.rs/lamexfat/badge.svg)](https://docs.rs/lamexfat)
 [![CI](https://github.com/lamco-admin/lamexfat/actions/workflows/ci.yml/badge.svg)](https://github.com/lamco-admin/lamexfat/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
+[![License](https://img.shields.io/badge/license-(MIT%20OR%20Apache--2.0)%20AND%20Apache--2.0-blue.svg)](#license)
 [![Website](https://img.shields.io/badge/website-lamco.ai-blue.svg)](https://lamco.ai/products/lamboot/)
 
 A `no_std` read-only exFAT reader for UEFI bootloaders, from Lamco Development
@@ -66,16 +66,21 @@ driver.
 
 ## License
 
-Licensed under either of
+The four files vendored from exfat-slim, `src/dir.rs`, `src/fat.rs`,
+`src/upcase.rs` and `src/vbr.rs`, are licensed under the Apache License,
+Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) only, as exfat-slim is.
+Everything else is licensed under either of
 
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
-at your option. Vendored upstream portions retain their own terms (see
-[`NOTICE`](NOTICE)).
+at your option. Each file's SPDX header says which applies. The crate as a
+whole is `(MIT OR Apache-2.0) AND Apache-2.0`, so using it means meeting the
+Apache-2.0 terms for the vendored files. See [`NOTICE`](NOTICE) for
+attribution.
 
 ### Contribution
 
 Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you shall be dual licensed as above, without any
-additional terms or conditions.
+for inclusion in the work by you shall be licensed as the file it changes is
+(see above), without any additional terms or conditions.
