@@ -26,6 +26,12 @@ const TYPE_FILE: u8 = 0x85;
 const TYPE_STREAM: u8 = 0xC0;
 const TYPE_FILENAME: u8 = 0xC1;
 
+/// A File entry's SecondaryCount is at most 18: a StreamExtension and 17 FileName
+/// entries, enough for a 255-unit name. A larger count is a damaged entry, and
+/// refusing it early keeps a directory full of such entries from costing a
+/// checksum over 255 entries each.
+const MAX_SECONDARY: usize = 18;
+
 const ATTR_DIRECTORY: u16 = 0x0010;
 const FLAG_NO_FAT_CHAIN: u8 = 0x02;
 
@@ -158,12 +164,18 @@ pub(crate) fn read_entries(
         }
         let secondary = usize::from(bytes[i + 1]);
         let set_len = (secondary + 1) * ENTRY;
-        let Some(set) = bytes.get(i..i + set_len) else {
-            break; // truncated final set
-        };
-        i += set_len;
-        if let Some(es) = decode_set(set, secondary) {
-            out.push(es);
+        let decoded = (secondary <= MAX_SECONDARY)
+            .then(|| bytes.get(i..i + set_len))
+            .flatten()
+            .and_then(|set| decode_set(set, secondary));
+        // Past a set that doesn't check out, resume at the next entry: its
+        // SecondaryCount is the very field that may be damaged.
+        match decoded {
+            Some(es) => {
+                out.push(es);
+                i += set_len;
+            }
+            None => i += ENTRY,
         }
     }
     Ok(out)

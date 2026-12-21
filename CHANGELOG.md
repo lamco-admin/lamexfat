@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **One damaged `SecondaryCount` hid up to 255 following entries.** A
+  directory entry set that failed its checksum was skipped by the number of
+  entries it claimed, so one flipped byte in that count swallowed the
+  siblings after it (in a test, 14 of 20 files), and a count running past the
+  end of the directory ended the listing. The walk now resumes at the next
+  entry after a set that doesn't check out. A count above 18, the most the
+  specification allows (a stream entry and 17 name entries), isn't treated as
+  a set at all, so a directory full of such entries can't cost a checksum over
+  255 entries each.
 - **`read_at` at a large offset on a looping file chain didn't return.** A
   file claiming a huge `DataLength` on a chain that points at itself, on a
   volume whose `ClusterCount` was rewritten to 4 billion, spent up to 4

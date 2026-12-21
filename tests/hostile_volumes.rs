@@ -343,3 +343,83 @@ fn contiguous_file_reads_from_the_middle() {
     );
     assert_eq!(buf, [2, 2, 3, 3]);
 }
+
+/// Twenty three-entry sets fill a root directory of 60 entries (four clusters).
+fn root_of_twenty(v: &mut Volume) -> Vec<String> {
+    for c in 2..5 {
+        v.set_fat(c, c + 1);
+    }
+    v.set_fat(5, END_OF_CHAIN);
+    let all: Vec<String> = (0..20).map(|i| format!("file{i:02}")).collect();
+    let sets: Vec<Vec<u8>> = all
+        .iter()
+        .map(|n| entry_set(n, false, 0, 0, true))
+        .collect();
+    let mut at = 0;
+    for set in &sets {
+        let cluster = 2 + (at / SECTOR) as u32;
+        v.write(cluster, at % SECTOR, set);
+        at += set.len();
+    }
+    all
+}
+
+/// SecondaryCount is covered by the set checksum, and one damaged byte used to
+/// swallow the claimed number of entries after it, siblings included.
+#[test]
+fn a_damaged_secondary_count_hides_only_its_own_set() {
+    let mut v = Volume::new(8);
+    let all = root_of_twenty(&mut v);
+    v.img[Volume::cluster_at(2) + 1] = 40;
+    let (mut fs, _) = v.mount(10_000);
+
+    let listed = names(&mut fs, "/");
+    assert_eq!(listed.len(), 19, "{listed:?}");
+    assert!(!listed.contains(&all[0]));
+}
+
+#[test]
+fn a_secondary_count_running_past_the_directory_hides_only_its_own_set() {
+    let mut v = Volume::new(8);
+    let all = root_of_twenty(&mut v);
+    // Set 10 starts at entry 30, which is entry 14 of cluster 3. A count of 255
+    // reaches past the end of the directory, and used to end the listing there.
+    v.img[Volume::cluster_at(3) + 14 * 32 + 1] = 255;
+    let (mut fs, _) = v.mount(10_000);
+
+    let listed = names(&mut fs, "/");
+    assert_eq!(listed.len(), 19, "{listed:?}");
+    assert!(!listed.contains(&all[10]));
+}
+
+fn with_count(mut set: Vec<u8>, count: u8) -> Vec<u8> {
+    set[1] = count;
+    let sum = set_checksum(&set);
+    set[2..4].copy_from_slice(&sum.to_le_bytes());
+    set
+}
+
+/// The specification allows 18 secondaries (a stream and 17 name entries) and no
+/// more, so a count of 19 is not a set even when its checksum holds.
+#[test]
+fn a_secondary_count_above_eighteen_is_not_a_set() {
+    let mut v = Volume::new(8);
+    let widest = entry_set(&"w".repeat(255), false, 0, 0, true);
+    assert_eq!(widest[1], 18);
+    let mut too_wide = widest.clone();
+    too_wide.extend_from_slice(&[0u8; 32]);
+    too_wide[32 * 19] = 0xC1;
+    let too_wide = with_count(too_wide, 19);
+    v.set_fat(2, 3);
+    v.set_fat(3, 4);
+    v.set_fat(4, END_OF_CHAIN);
+    let mut at = 0;
+    for set in [&widest, &entry_set("after", false, 0, 0, true), &too_wide] {
+        v.write(2 + (at / SECTOR) as u32, at % SECTOR, set);
+        at += set.len();
+    }
+    let (mut fs, _) = v.mount(10_000);
+
+    let listed = names(&mut fs, "/");
+    assert_eq!(listed, ["after".to_string(), "w".repeat(255)]);
+}
