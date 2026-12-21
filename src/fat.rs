@@ -32,6 +32,42 @@ pub(crate) fn next_cluster<R: BlockRead>(
     }
 }
 
+/// Notices a FAT chain that comes back to a cluster it already passed, whatever
+/// `ClusterCount` claims: a count a hostile volume inflated to 4 billion lets a
+/// loop run for 256 MiB of reads before any count-based bound trips. Brent's
+/// method keeps one remembered cluster and moves it ahead at each power of two
+/// steps, so it needs no memory per cluster and finds a loop within about twice
+/// its length.
+pub(crate) struct CycleGuard {
+    remembered: u32,
+    window: u64,
+    steps: u64,
+}
+
+impl CycleGuard {
+    pub(crate) fn new(first_cluster: u32) -> Self {
+        Self {
+            remembered: first_cluster,
+            window: 1,
+            steps: 0,
+        }
+    }
+
+    /// Whether the chain, having just stepped to `cluster`, is in a loop.
+    pub(crate) fn revisits(&mut self, cluster: u32) -> bool {
+        if cluster == self.remembered {
+            return true;
+        }
+        self.steps += 1;
+        if self.steps == self.window {
+            self.remembered = cluster;
+            self.window = self.window.saturating_mul(2);
+            self.steps = 0;
+        }
+        false
+    }
+}
+
 /// Step to the cluster after `cluster` in a stream. Contiguous streams advance
 /// linearly (bounded against the heap); chained streams follow the FAT. A chain
 /// that ends where the caller still expects data is a corruption, not EOF.

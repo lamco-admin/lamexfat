@@ -13,7 +13,7 @@ use alloc::{vec, vec::Vec};
 use crate::{
     block_read::{read_exact, u16_at, u32_at, u64_at, BlockRead},
     error::{Error, Result},
-    fat::next_cluster,
+    fat::{next_cluster, CycleGuard},
     vbr::Geometry,
 };
 
@@ -73,6 +73,7 @@ fn materialize(
     let mut out: Vec<u8> = Vec::new();
     let mut cluster = first_cluster;
     let mut steps = 0u32;
+    let mut guard = CycleGuard::new(first_cluster);
     loop {
         let base = geo.cluster_byte(cluster).ok_or(Error::Inconsistent {
             token: "cluster_oob",
@@ -110,6 +111,9 @@ fn materialize(
             next_cluster(reader, geo, cluster)?
         };
         match next {
+            Some(c) if !contiguous && guard.revisits(c) => {
+                return Err(Error::Inconsistent { token: "dir_cycle" })
+            }
             Some(c) => cluster = c,
             None => return Ok(out), // chain ended without an explicit 0x00
         }

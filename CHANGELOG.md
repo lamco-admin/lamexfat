@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A looping directory chain could make mounting-time lookups allocate 512
+  MiB.** A directory whose FAT chain points back at itself, on a volume whose
+  `ClusterCount` was rewritten (with a valid boot checksum) to 4 billion, ran
+  past the count-based cycle guard and was stopped only by the 256 MiB
+  directory cap, after the buffer had grown to ask for 512 MiB. On a UEFI
+  heap that is an aborted boot, reachable by any path lookup on an inserted
+  stick. The walk now recognizes a chain that returns to a cluster it passed,
+  whatever `ClusterCount` says, and fails with `Inconsistent { token:
+  "dir_cycle" }` within a few reads.
 - **A full contiguous directory was read past its end.** A directory written
   with `NoFatChain`, as the Linux driver does, whose last cluster is exactly
   full has no end-of-directory marker and no FAT chain end, so listing it

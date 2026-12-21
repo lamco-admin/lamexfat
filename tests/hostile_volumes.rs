@@ -4,7 +4,7 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use lamexfat::{BlockRead, ExFat, Path};
+use lamexfat::{BlockRead, Error, ExFat, Path};
 
 const SECTOR: usize = 512;
 const FAT_SECTOR: usize = 24;
@@ -226,4 +226,47 @@ fn contiguous_directory_of_two_full_clusters_lists_all_of_it() {
     let (mut fs, _) = v.mount(10_000);
 
     assert_eq!(names(&mut fs, "/alpha").len(), 8);
+}
+
+/// A root directory whose FAT chain loops back on itself, on a volume whose
+/// ClusterCount was inflated (with a valid boot checksum) so the count-based
+/// guard never trips. The listing must end on the loop, not read 256 MiB.
+#[test]
+fn directory_chain_loop_ends_without_waiting_for_cluster_count() {
+    let mut v = Volume::new(8);
+    v.write(2, 0, &[0x05; SECTOR]);
+    v.set_fat(2, 2);
+    v.put_u32(92, 0xFFFF_FFF0);
+    v.seal();
+    let (mut fs, reads) = v.mount(10_000);
+    reads.set(0);
+
+    let err = fs.read_dir(Path::new(b"/")).unwrap_err();
+    assert!(
+        matches!(err, Error::Inconsistent { token: "dir_cycle" }),
+        "{err:?}"
+    );
+    assert!(reads.get() < 100, "{} reads", reads.get());
+}
+
+#[test]
+fn directory_chain_loop_through_several_clusters_is_detected() {
+    let mut v = Volume::new(8);
+    for c in 2..6 {
+        v.write(c, 0, &[0x05; SECTOR]);
+    }
+    for (from, to) in [(2, 3), (3, 4), (4, 5), (5, 3)] {
+        v.set_fat(from, to);
+    }
+    v.put_u32(92, 0xFFFF_FFF0);
+    v.seal();
+    let (mut fs, reads) = v.mount(10_000);
+    reads.set(0);
+
+    let err = fs.read_dir(Path::new(b"/")).unwrap_err();
+    assert!(
+        matches!(err, Error::Inconsistent { token: "dir_cycle" }),
+        "{err:?}"
+    );
+    assert!(reads.get() < 100, "{} reads", reads.get());
 }
