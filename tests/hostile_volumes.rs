@@ -423,3 +423,39 @@ fn a_secondary_count_above_eighteen_is_not_a_set() {
     let listed = names(&mut fs, "/");
     assert_eq!(listed, ["after".to_string(), "w".repeat(255)]);
 }
+
+/// A name a caller would turn into another path (`/`), cut short (NUL), or read
+/// as the directory itself or its parent (`.` and `..`) is not listed, and a
+/// lookup does not find it. Callers join the listing's names into paths.
+#[test]
+fn names_that_could_redirect_a_caller_are_skipped() {
+    let mut v = Volume::new(8);
+    v.set_fat(2, 3);
+    v.set_fat(3, END_OF_CHAIN);
+    let all = [
+        "../secret",
+        "..",
+        ".",
+        "a\0b",
+        "a/b",
+        "/",
+        "ok",
+        "dotted.name",
+        "...",
+    ];
+    let mut at = 0;
+    for name in all {
+        v.write(
+            2 + (at / SECTOR) as u32,
+            at % SECTOR,
+            &entry_set(name, false, 0, 0, true),
+        );
+        at += 96;
+    }
+    let (mut fs, _) = v.mount(10_000);
+
+    assert_eq!(names(&mut fs, "/"), ["...", "dotted.name", "ok"]);
+    assert!(!fs.exists(Path::new(b"/..")).unwrap());
+    assert!(!fs.exists(Path::new(b"/a\0b")).unwrap());
+    assert!(fs.exists(Path::new(b"/ok")).unwrap());
+}

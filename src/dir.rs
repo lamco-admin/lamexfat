@@ -181,6 +181,14 @@ pub(crate) fn read_entries(
     Ok(out)
 }
 
+/// Callers join the names this crate lists into paths, so a name holding `/`
+/// would resolve as two components, a NUL would cut it short, and `.` or `..`
+/// would read as the directory itself or its parent. No formatter writes them.
+fn redirects_a_path(name: &[u16]) -> bool {
+    const DOT: u16 = b'.' as u16;
+    name.iter().any(|&u| u == 0 || u == u16::from(b'/')) || name == [DOT] || name == [DOT, DOT]
+}
+
 fn decode_set(set: &[u8], secondary: usize) -> Option<EntrySet> {
     // SetChecksum (stored at the File entry's bytes 2..4).
     let stored = u16_at(set, 2)?;
@@ -216,7 +224,7 @@ fn decode_set(set: &[u8], secondary: usize) -> Option<EntrySet> {
             name.push(u16_at(entry, 2 + k * 2)?);
         }
     }
-    if name.len() != name_length || name_length == 0 {
+    if name.len() != name_length || name_length == 0 || redirects_a_path(&name) {
         return None;
     }
     Some(EntrySet {

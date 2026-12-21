@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Names holding `/` or NUL, and the names `.` and `..`, were listed.** A
+  volume could hold `../secret` or `a/b`, which a caller joining the listing's
+  names into paths resolves as other components, or `a\0b`, which a C string
+  cuts short. These entries are skipped now, in listings and in lookups. No
+  traversal was possible inside this crate, whose lookups already ignored `.`
+  and compared `..` as a literal name.
 - **One damaged `SecondaryCount` hid up to 255 following entries.** A
   directory entry set that failed its checksum was skipped by the number of
   entries it claimed, so one flipped byte in that count swallowed the
