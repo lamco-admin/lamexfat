@@ -54,16 +54,21 @@ pub(crate) struct UpcaseEntry {
     pub data_length: u64,
 }
 
-/// Read a directory's raw entry bytes (all clusters of its chain, up to the
-/// end-of-directory marker), bounded against the read cap and a per-cluster cycle
-/// guard. Used for both the root and subdirectories — the `0x00` terminator is
-/// authoritative for both, so the (absent-for-root) `DataLength` is not needed.
+/// Read a directory's raw entry bytes (the clusters of its chain, up to the
+/// end-of-directory marker or `length`), bounded against the read cap and a
+/// per-cluster cycle guard. `length` is the `DataLength` in the parent's entry;
+/// the root has no such entry, so its chain alone bounds it. A full last
+/// cluster has no marker, and a contiguous directory has no chain end either.
 fn materialize(
     reader: &mut impl BlockRead,
     geo: &Geometry,
     first_cluster: u32,
     contiguous: bool,
+    length: Option<u64>,
 ) -> Result<Vec<u8>> {
+    if length == Some(0) {
+        return Ok(Vec::new());
+    }
     let csize = geo.cluster_size() as usize;
     let mut out: Vec<u8> = Vec::new();
     let mut cluster = first_cluster;
@@ -81,6 +86,10 @@ fn materialize(
             .find(|&p| out[p] == TYPE_END)
         {
             out.truncate(p);
+            return Ok(out);
+        }
+        if let Some(len) = length.filter(|&len| out.len() as u64 >= len) {
+            out.truncate(usize::try_from(len).unwrap_or(usize::MAX));
             return Ok(out);
         }
         if out.len() as u64 > crate::MAX_FILE_BYTES {
@@ -127,8 +136,9 @@ pub(crate) fn read_entries(
     geo: &Geometry,
     first_cluster: u32,
     contiguous: bool,
+    length: Option<u64>,
 ) -> Result<Vec<EntrySet>> {
-    let bytes = materialize(reader, geo, first_cluster, contiguous)?;
+    let bytes = materialize(reader, geo, first_cluster, contiguous, length)?;
     let mut out = Vec::new();
     let mut i = 0usize;
     while i + ENTRY <= bytes.len() {

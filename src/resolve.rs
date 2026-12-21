@@ -22,6 +22,7 @@ pub(crate) fn resolve(
 ) -> Result<Option<EntrySet>> {
     let mut cluster = geo.root_cluster;
     let mut contiguous = false; // the root directory uses the FAT chain
+    let mut length = None; // and has no entry, so no DataLength
     let mut found: Option<EntrySet> = None;
 
     for comp in path.components() {
@@ -33,13 +34,14 @@ pub(crate) fn resolve(
                 });
             }
         }
-        let entries = read_entries(reader, geo, cluster, contiguous)?;
+        let entries = read_entries(reader, geo, cluster, contiguous, length)?;
         let next = entries
             .into_iter()
             .find(|es| name_eq(comp, &es.name, upcase))
             .ok_or(Error::NotFound { component: "path" })?;
         cluster = next.first_cluster;
         contiguous = next.contiguous;
+        length = Some(next.data_length);
         found = Some(next);
     }
     Ok(found)

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A full contiguous directory was read past its end.** A directory written
+  with `NoFatChain`, as the Linux driver does, whose last cluster is exactly
+  full has no end-of-directory marker and no FAT chain end, so listing it
+  returned the entries of whatever cluster followed (a sibling directory's
+  files, or an error from running on through file data). The directory's
+  length is the `DataLength` in its parent's entry, and the walk stops there.
+  A directory with `DataLength` 0 lists as empty. The root has no such entry
+  and still ends at its chain or its marker.
+
 ## [0.1.2] - 2026-10-15
 
 ### Changed

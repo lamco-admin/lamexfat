@@ -160,17 +160,17 @@ impl<R: BlockRead> ExFat<R> {
 
     /// Enumerate the entries of a directory (the root for `/`).
     pub fn read_dir(&mut self, path: Path<'_>) -> Result<Vec<DirEntry>> {
-        let (cluster, contiguous) =
+        let (cluster, contiguous, length) =
             match resolve::resolve(&mut self.reader, &self.geo, &self.upcase, path)? {
-                None => (self.geo.root_cluster, false),
-                Some(es) if es.is_dir => (es.first_cluster, es.contiguous),
+                None => (self.geo.root_cluster, false, None),
+                Some(es) if es.is_dir => (es.first_cluster, es.contiguous, Some(es.data_length)),
                 Some(_) => {
                     return Err(Error::NotFound {
                         component: "not a directory",
                     })
                 }
             };
-        let entries = dir::read_entries(&mut self.reader, &self.geo, cluster, contiguous)?;
+        let entries = dir::read_entries(&mut self.reader, &self.geo, cluster, contiguous, length)?;
         let mut out = Vec::with_capacity(entries.len());
         for es in entries {
             out.push(DirEntry {
