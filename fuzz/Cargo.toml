@@ -11,10 +11,17 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-arbitrary = { version = "1", features = ["derive"] }
 
 [dependencies.lamexfat]
 path = ".."
+
+[lib]
+name = "lamexfat_fuzz"
+path = "src/lib.rs"
+
+[[example]]
+name = "mount_rate"
+path = "mount_rate.rs"
 
 [[bin]]
 name = "open"

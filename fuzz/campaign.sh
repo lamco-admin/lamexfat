@@ -20,5 +20,6 @@ mkdir -p fuzz/logs
 cd fuzz/logs
 cargo +nightly fuzz run "$target" --target x86_64-unknown-linux-gnu --fuzz-dir .. -- \
     -fork="$workers" -ignore_crashes=1 -ignore_timeouts=1 -ignore_ooms=1 \
-    -max_total_time=$((minutes * 60)) -rss_limit_mb=2048 -timeout=10 \
+    -max_total_time=$((minutes * 60)) -rss_limit_mb=2048 -malloc_limit_mb=64 \
+    -max_len=1048576 -timeout=10 \
     -use_value_profile=1

@@ -4,39 +4,31 @@
 //! follow, name decode, and the file read path together. A global budget bounds
 //! the work so a malicious chain cannot turn one input into unbounded effort.
 //!
-//! Seed this target from a real volume for deep coverage (see `fuzz/README.md`):
-//! random bytes almost never satisfy the magic + geometry + boot checksum, so
-//! the mutator needs a valid base to reach the directory and read code.
+//! The boot checksum is repaired before mounting (see `seal`), so every input
+//! with a plausible geometry reaches the directory and FAT code. Seed it from the
+//! volumes in `fuzz/seeds` (`fuzz/seed-corpus.sh`).
 #![no_main]
 
-use libfuzzer_sys::fuzz_target;
 use lamexfat::{EntryKind, ExFat, Path};
-
-struct Mem(Vec<u8>);
-
-impl lamexfat::BlockRead for Mem {
-    type Error = ();
-    fn read_at(&mut self, off: u64, buf: &mut [u8]) -> Result<(), ()> {
-        let off = usize::try_from(off).map_err(|_| ())?;
-        let end = off.checked_add(buf.len()).ok_or(())?;
-        buf.copy_from_slice(self.0.get(off..end).ok_or(())?);
-        Ok(())
-    }
-}
+use lamexfat_fuzz::{begin_call, seal, Volume, MAX_DEPTH};
+use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let len = data.len() as u64;
-    let Ok(mut fs) = ExFat::open(Mem(data.to_vec()), len) else {
+    let volume = Volume::new(seal(data));
+    let len = volume.len();
+    begin_call();
+    let Ok(mut fs) = ExFat::open(volume, len) else {
         return;
     };
 
-    let mut queue = vec![String::from("/")];
+    let mut queue = vec![(String::from("/"), 0u64)];
     let mut budget = 4096u32;
-    while let Some(dir) = queue.pop() {
+    while let Some((dir, depth)) = queue.pop() {
         if budget == 0 {
             break;
         }
         budget -= 1;
+        begin_call();
         let Ok(entries) = fs.read_dir(Path::new(dir.as_bytes())) else {
             continue;
         };
@@ -52,17 +44,22 @@ fuzz_target!(|data: &[u8]| {
             };
             let p = child.as_bytes();
             if e.kind == EntryKind::Directory {
-                queue.push(child.clone());
+                if depth + 1 < MAX_DEPTH {
+                    queue.push((child, depth + 1));
+                }
                 continue;
             }
+            begin_call();
             // Bound the whole-file allocation: only read() small files; always
             // stream a window via read_at (the cap-free path).
             if let Ok(md) = fs.metadata(Path::new(p)) {
                 if md.size() < (1 << 20) {
+                    begin_call();
                     let _ = fs.read(Path::new(p));
                 }
             }
             let mut buf = [0u8; 256];
+            begin_call();
             let _ = fs.read_at(Path::new(p), 0, &mut buf);
         }
     }

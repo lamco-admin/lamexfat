@@ -19,15 +19,29 @@ cargo +nightly fuzz run walk
 cargo +nightly fuzz run path
 ```
 
-## Seeding `walk`
+## Seeds
 
-Random bytes almost never satisfy the magic + geometry + boot checksum, so the
-mutator needs a valid base to reach the directory and read code. Seed the corpus
-from the decompressed oracle fixture:
+The mutator needs a mounted volume to start from. `seed-corpus.sh` (run by
+`campaign.sh`) unpacks the volumes in `seeds/` into `corpus/`. Each is a few
+hundred bytes to tens of kilobytes: the used prefix of a small volume, zstd
+compressed. The harness zero-extends an input to the `VolumeLength` its boot
+sector declares, so the unused tail needs no bytes.
+
+`seeds/make-seeds.py` builds them: a compact layout written from the Microsoft
+exFAT specification, populated by `seeds/exfat_populate.py`, and checked with
+`fsck.exfat -n`.
+
+Every target but `open` repairs the boot-region checksum after mutation (`open`
+does so for inputs ending in an odd byte), because a mutated image otherwise
+fails at `BadBootChecksum` and never reaches the directory and FAT code. Each
+library call has a read budget, so a loop that stops making progress panics and
+shows up as a crash. `campaign.sh` caps one allocation at 64 MiB for the same
+reason.
+
+To see how many inputs mount and how the rest fail:
 
 ```bash
-mkdir -p corpus/walk
-zstd -d -c ../tests/fixtures/fix.exfat.zst > corpus/walk/seed.exfat
+cargo run --release --example mount_rate -- walk corpus/walk
 ```
 
-The corpus is intentionally git-ignored — do not commit volume images.
+The corpus is git-ignored; the seeds are the only images committed.
