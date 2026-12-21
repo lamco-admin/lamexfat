@@ -118,16 +118,26 @@ pub(crate) fn read_stream<R: BlockRead>(
     let mut steps = 0u64;
     let mut cluster = first_cluster;
 
-    // Walk to the cluster containing `off`.
-    let mut intra = off;
-    while intra >= csize {
-        cluster = advance(reader, geo, cluster, contiguous)?;
-        steps += 1;
-        if steps > max_steps {
-            return Err(Error::Inconsistent { token: "fat_cycle" });
+    // Walk to the cluster containing `off`. A contiguous stream is arithmetic.
+    let mut guard = CycleGuard::new(first_cluster);
+    let intra_start = off % csize;
+    if contiguous {
+        cluster = u32::try_from(off / csize)
+            .ok()
+            .and_then(|skip| first_cluster.checked_add(skip))
+            .ok_or(Error::Inconsistent {
+                token: "cluster_oob",
+            })?;
+    } else {
+        for _ in 0..off / csize {
+            cluster = advance(reader, geo, cluster, false)?;
+            steps += 1;
+            if steps > max_steps || guard.revisits(cluster) {
+                return Err(Error::Inconsistent { token: "fat_cycle" });
+            }
         }
-        intra -= csize;
     }
+    let mut intra = intra_start;
 
     let mut filled = 0usize;
     while filled < buf.len() {
@@ -147,7 +157,7 @@ pub(crate) fn read_stream<R: BlockRead>(
         if filled < buf.len() {
             cluster = advance(reader, geo, cluster, contiguous)?;
             steps += 1;
-            if steps > max_steps {
+            if steps > max_steps || (!contiguous && guard.revisits(cluster)) {
                 return Err(Error::Inconsistent { token: "fat_cycle" });
             }
         }

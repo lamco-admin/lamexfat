@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`read_at` at a large offset on a looping file chain didn't return.** A
+  file claiming a huge `DataLength` on a chain that points at itself, on a
+  volume whose `ClusterCount` was rewritten to 4 billion, spent up to 4
+  billion FAT reads skipping to the requested offset (120 seconds and still
+  running at offset 2^49). The skip now stops at the first cluster the chain
+  revisits with `Inconsistent { token: "fat_cycle" }`. The skip along a
+  contiguous (`NoFatChain`) file is arithmetic instead of a loop over every
+  cluster.
 - **A looping directory chain could make mounting-time lookups allocate 512
   MiB.** A directory whose FAT chain points back at itself, on a volume whose
   `ClusterCount` was rewritten (with a valid boot checksum) to 4 billion, ran

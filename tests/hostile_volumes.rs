@@ -270,3 +270,76 @@ fn directory_chain_loop_through_several_clusters_is_detected() {
     );
     assert!(reads.get() < 100, "{} reads", reads.get());
 }
+
+/// A file claiming 2^50 bytes on a chain that loops, read from 2^49. The skip to
+/// that offset used to wait for ClusterCount (4 billion here) FAT reads.
+#[test]
+fn file_chain_loop_ends_while_seeking() {
+    let mut v = Volume::new(8);
+    fill(&mut v, 2, &[entry_set("spin", false, 3, 1 << 50, false)]);
+    v.set_fat(3, 3);
+    v.put_u32(92, 0xFFFF_FFF0);
+    v.seal();
+    let (mut fs, reads) = v.mount(10_000);
+    reads.set(0);
+
+    let mut buf = [0u8; 16];
+    let err = fs
+        .read_at(Path::new(b"/spin"), 1 << 49, &mut buf)
+        .unwrap_err();
+    assert!(
+        matches!(err, Error::Inconsistent { token: "fat_cycle" }),
+        "{err:?}"
+    );
+    assert!(reads.get() < 100, "{} reads", reads.get());
+}
+
+/// The same claim on a contiguous file: there is no FAT to read, so the skip is
+/// arithmetic, and a target past the heap fails at once instead of after
+/// ClusterCount (4 billion here) loop iterations.
+#[test]
+fn contiguous_file_seek_does_not_walk_every_cluster() {
+    let mut v = Volume::new(8);
+    fill(&mut v, 2, &[entry_set("far", false, 3, 1 << 50, true)]);
+    v.put_u32(92, 0xFFFF_FFF0);
+    v.seal();
+    let (mut fs, _) = v.mount(10_000);
+
+    let started = std::time::Instant::now();
+    let mut buf = [0u8; 16];
+    let err = fs
+        .read_at(Path::new(b"/far"), 1 << 49, &mut buf)
+        .unwrap_err();
+    assert!(
+        matches!(
+            err,
+            Error::Inconsistent {
+                token: "cluster_oob"
+            }
+        ),
+        "{err:?}"
+    );
+    assert!(
+        started.elapsed().as_millis() < 500,
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn contiguous_file_reads_from_the_middle() {
+    let mut v = Volume::new(8);
+    fill(&mut v, 2, &[entry_set("data", false, 3, 3 * 512, true)]);
+    for (c, byte) in [(3, 1u8), (4, 2), (5, 3)] {
+        v.write(c, 0, &[byte; SECTOR]);
+    }
+    let (mut fs, _) = v.mount(10_000);
+
+    let mut buf = [0u8; 4];
+    assert_eq!(
+        fs.read_at(Path::new(b"/data"), 512 + 510, &mut buf)
+            .unwrap(),
+        4
+    );
+    assert_eq!(buf, [2, 2, 3, 3]);
+}
