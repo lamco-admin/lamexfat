@@ -53,11 +53,16 @@ impl Metadata {
 }
 
 /// A directory entry. `name` is the decoded (lossy-UTF-8) file name.
+///
+/// `size` is the `DataLength` of the entry set the listing decoded, which is what
+/// [`ExFat::metadata`] reports for the same path, so a listing needs no `metadata`
+/// call per entry (each one rescans the directory).
 #[derive(Debug, Clone)]
 pub struct DirEntry {
     pub name: String,
     pub kind: EntryKind,
     pub first_cluster: u32,
+    pub size: u64,
 }
 
 /// A mounted, read-only exFAT volume.
@@ -182,6 +187,7 @@ impl<R: BlockRead> ExFat<R> {
                 name: name::decode_lossy(&es.name),
                 kind: kind_of(&es),
                 first_cluster: es.first_cluster,
+                size: es.data_length,
             });
         }
         Ok(out)
