@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 This release is a 0.2.0, not a 0.1.3. `Error`, `VbrReason`, `EntryKind` and
 `DirEntry` become `#[non_exhaustive]`, which breaks a `match` on the three enums
 without a wildcard arm and any struct expression or pattern without `..` for
@@ -113,6 +115,20 @@ callers that already handle `Error`.
   up-case table, or one holding only ASCII, folds ASCII only.
 - `Metadata::size` is documented as it behaves: A directory reports its
   `DataLength`, and only the root is 0.
+- **Provenance.** Every file under `src/` carries a copyright notice, SPDX line
+  kept. The four files adapted from exfat-slim (`dir.rs`, `fat.rs`, `upcase.rs`
+  and `vbr.rs`) say "Adapted from exfat-slim by David Haig (Apache-2.0);
+  modifications Copyright 2026 Lamco Development LLC", and the others say
+  "Copyright 2026 Lamco Development LLC". `NOTICE` names David Haig, the author
+  in exfat-slim's `Cargo.toml`, and its repository. The copyright year in
+  `LICENSE-MIT` and `LICENSE-APACHE` is 2026, the year of the first commit. The
+  README and the crate docs no longer call exfat-slim a clean-room reader, which
+  its own documentation never said. They say that lamexfat's own modules were
+  written without reading the Linux kernel or exfatprogs sources, and that four
+  modules are adapted from exfat-slim.
+- `homepage` is the lamco.ai lamexfat page. The references to a template and a
+  standards document at the top of `ci.yml`, `deny.toml`, `clippy.toml`, `.rustfmt.toml`
+  and `.editorconfig` are gone. The configuration itself is unchanged.
 
 ## [0.1.2] - 2026-10-15
 

@@ -4,7 +4,7 @@
 [![Docs.rs](https://docs.rs/lamexfat/badge.svg)](https://docs.rs/lamexfat)
 [![CI](https://github.com/lamco-admin/lamexfat/actions/workflows/ci.yml/badge.svg)](https://github.com/lamco-admin/lamexfat/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-(MIT%20OR%20Apache--2.0)%20AND%20Apache--2.0-blue.svg)](#license)
-[![Website](https://img.shields.io/badge/website-lamco.ai-blue.svg)](https://lamco.ai/products/lamboot/)
+[![Website](https://img.shields.io/badge/website-lamco.ai-blue.svg)](https://lamco.ai/open-source/lamboot-filesystems/lamexfat/)
 
 A `no_std` read-only exFAT reader for UEFI bootloaders, from Lamco Development
 LLC.
@@ -16,7 +16,7 @@ files over 4 GiB FAT32 can't hold (`read_at` streams them; `read` stops at
 256 MiB). Read-only by construction. The motivating
 target is removable media: SD cards and USB sticks formatted exFAT.
 
-- **Website:** [LamBoot](https://lamco.ai/products/lamboot/), the bootloader lamexfat is maintained for
+- **Website:** [lamexfat](https://lamco.ai/open-source/lamboot-filesystems/lamexfat/) and [LamBoot](https://lamco.ai/products/lamboot/), the bootloader lamexfat is maintained for
 - **Documentation:** [docs.rs/lamexfat](https://docs.rs/lamexfat) and the [LamBoot docs](https://lamco.ai/products/lamboot/docs/)
 - **Repository:** [github.com/lamco-admin/lamexfat](https://github.com/lamco-admin/lamexfat)
 - **Company:** [Lamco Development LLC](https://lamco.ai/)
@@ -76,7 +76,7 @@ or in `Cargo.toml`:
 
 ```toml
 [dependencies]
-lamexfat = "0.1"
+lamexfat = "0.2"
 ```
 
 ## Testing
