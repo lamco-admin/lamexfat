@@ -86,10 +86,15 @@ impl<R: BlockRead> ExFat<R> {
             Some(entry) => Upcase::load(&mut reader, &geo, &entry)?,
             None => Upcase::ascii(),
         };
+        // A formatter that always writes the whole 11-unit field pads it with NUL
+        // units, which Linux drops, and a label of nothing but padding is no label.
         let label = meta
             .label
             .as_deref()
-            .map(name::decode_lossy)
+            .map(|units| {
+                let end = units.iter().rposition(|&u| u != 0).map_or(0, |p| p + 1);
+                name::decode_lossy(&units[..end])
+            })
             .filter(|s| !s.is_empty());
 
         Ok(Self {
