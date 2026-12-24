@@ -8,7 +8,7 @@
 //! format; the contiguous-buffer materialization (so an entry set never straddles
 //! a cluster read), the end-of-directory and cycle bounds are `lamexfat`.
 
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
 
 use crate::{
     block_read::{read_exact, u16_at, u32_at, u64_at, BlockRead},
@@ -241,22 +241,19 @@ fn decode_set(set: &[u8], secondary: usize) -> Option<EntrySet> {
     })
 }
 
-/// Scan the root directory's first cluster for the up-case table location and
-/// the volume label (read once at mount, before the up-case table is available,
-/// so it walks only the root's first cluster — both entries live there).
+/// Scan the whole root directory for the up-case table location and the volume
+/// label (read once at mount, before the up-case table is available). The
+/// specification puts both entries in the root only, but not in its first
+/// cluster: a relabel on a root that has grown past one cluster can leave the
+/// label entry in a later one, and a table entry there is how a volume ends up
+/// with ASCII-only case folding. The walk is `materialize`'s, so the end marker,
+/// the directory read cap and the cycle guard bound it.
 pub(crate) fn scan_root_meta(reader: &mut impl BlockRead, geo: &Geometry) -> Result<RootMeta> {
-    let base = geo
-        .cluster_byte(geo.root_cluster)
-        .ok_or(Error::Inconsistent {
-            token: "cluster_oob",
-        })?;
-    let mut buf = vec![0u8; geo.cluster_size() as usize];
-    read_exact(reader, base, &mut buf, "io_root")?;
+    let buf = materialize(reader, geo, geo.root_cluster, false, None)?;
     let mut meta = RootMeta::default();
     let mut i = 0usize;
     while i + ENTRY <= buf.len() {
         match buf[i] {
-            TYPE_END => break,
             TYPE_UPCASE => {
                 meta.upcase = match (
                     u32_at(&buf, i + 4),

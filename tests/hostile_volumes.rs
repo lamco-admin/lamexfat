@@ -78,6 +78,11 @@ impl Volume {
     /// Mount through a reader that fails after `read_limit` reads, so code that
     /// stops making progress ends in an error instead of a hang.
     fn mount(self, read_limit: u64) -> (ExFat<Counted>, Rc<Cell<u64>>) {
+        let (fs, reads) = self.try_mount(read_limit);
+        (fs.expect("mount"), reads)
+    }
+
+    fn try_mount(self, read_limit: u64) -> (Result<ExFat<Counted>, Error>, Rc<Cell<u64>>) {
         let reads = Rc::new(Cell::new(0));
         let len = self.img.len() as u64;
         let counted = Counted {
@@ -85,7 +90,7 @@ impl Volume {
             reads: Rc::clone(&reads),
             limit: read_limit,
         };
-        (ExFat::open(counted, len).expect("mount"), reads)
+        (ExFat::open(counted, len), reads)
     }
 }
 
@@ -238,10 +243,10 @@ fn directory_chain_loop_ends_without_waiting_for_cluster_count() {
     v.set_fat(2, 2);
     v.put_u32(92, 0xFFFF_FFF0);
     v.seal();
-    let (mut fs, reads) = v.mount(10_000);
-    reads.set(0);
-
-    let err = fs.read_dir(Path::new(b"/")).unwrap_err();
+    // The mount walks the whole root for the label and the up-case table, so the
+    // loop ends it there.
+    let (mounted, reads) = v.try_mount(10_000);
+    let err = mounted.err().expect("a looping root is refused at mount");
     assert!(
         matches!(err, Error::Inconsistent { token: "dir_cycle" }),
         "{err:?}"
@@ -260,10 +265,10 @@ fn directory_chain_loop_through_several_clusters_is_detected() {
     }
     v.put_u32(92, 0xFFFF_FFF0);
     v.seal();
-    let (mut fs, reads) = v.mount(10_000);
-    reads.set(0);
-
-    let err = fs.read_dir(Path::new(b"/")).unwrap_err();
+    // The mount walks the whole root for the label and the up-case table, so the
+    // loop ends it there.
+    let (mounted, reads) = v.try_mount(10_000);
+    let err = mounted.err().expect("a looping root is refused at mount");
     assert!(
         matches!(err, Error::Inconsistent { token: "dir_cycle" }),
         "{err:?}"
