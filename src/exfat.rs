@@ -22,7 +22,11 @@ use crate::{
 pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// The kind of a directory entry.
+///
+/// Marked `#[non_exhaustive]`, so a variant can be added without a breaking
+/// change. A `match` outside the crate needs a wildcard arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EntryKind {
     Regular,
     Directory,
@@ -57,7 +61,35 @@ impl Metadata {
 /// `size` is the `DataLength` of the entry set the listing decoded, which is what
 /// [`ExFat::metadata`] reports for the same path, so a listing needs no `metadata`
 /// call per entry (each one rescans the directory).
+///
+/// Marked `#[non_exhaustive]`, so a field can be added without a breaking change.
+/// Only the crate builds a `DirEntry`, from [`ExFat::read_dir`]; outside it, read the
+/// fields, and match with `..`.
+///
+/// ```
+/// fn is_empty_file(entry: lamexfat::DirEntry) -> bool {
+///     let lamexfat::DirEntry { size, .. } = entry;
+///     size == 0
+/// }
+/// ```
+///
+/// ```compile_fail,E0639
+/// let _ = lamexfat::DirEntry {
+///     name: String::new(),
+///     kind: lamexfat::EntryKind::Regular,
+///     first_cluster: 0,
+///     size: 0,
+/// };
+/// ```
+///
+/// ```compile_fail,E0638
+/// fn names(entry: lamexfat::DirEntry) -> String {
+///     let lamexfat::DirEntry { name, kind: _, first_cluster: _, size: _ } = entry;
+///     name
+/// }
+/// ```
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub struct DirEntry {
     pub name: String,
     pub kind: EntryKind,

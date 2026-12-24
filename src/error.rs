@@ -6,7 +6,11 @@
 //! formatting and without the token drifting across releases.
 
 /// A read or mount failure.
+///
+/// Marked `#[non_exhaustive]`, so a variant can be added without a breaking
+/// change. A `match` outside the crate needs a wildcard arm.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     /// An underlying [`BlockRead`](crate::BlockRead) call failed.
     Io { token: &'static str, offset: u64 },
@@ -34,7 +38,11 @@ pub enum Error {
 }
 
 /// Why a boot sector / VBR was rejected.
+///
+/// Marked `#[non_exhaustive]`, so a reason can be added without a breaking
+/// change. A `match` outside the crate needs a wildcard arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum VbrReason {
     BadMagic,
     BadBootSignature,
