@@ -1,0 +1,28 @@
+h_c512|128M|std|-c 512
+h_c4k|256M|std|-c 4K
+h_c32k|512M|std|-c 32K
+h_c128k|1G|std|-c 128K
+h_c1m|2G|lite|-c 1M
+h_c8m|4G|lite|-c 8M
+h_c32m|4G|lite|-c 32M
+h_s4096|256M|std|-s 4096
+h_s4096_c4k|256M|std|-s 4096 -c 4K
+h_s4096_c64k|512M|std|-s 4096 -c 64K
+h_b1m|256M|std|-b 1M
+h_b4m|256M|std|-b 4M
+h_label|256M|lite|-L LamLabel
+h_label_u|256M|lite|-L Étiquette日本
+h_label11|128M|lite|-L ABCDEFGHIJK
+h_pack|256M|std|--pack-bitmap
+h_full|64M|lite|-f
+h_guid|128M|lite|-U 12345678-9abc-def0-1234-56789abcdef0
+h_min1m|1M|mini|
+h_min2m|2M|mini|
+h_min4m|4M|mini|
+h_4g|4G|std|
+h_frag|64M|frag|-c 4K
+h_frag512|64M|frag|-c 512
+h_rootmany512|64M|rootmany|-c 512
+h_rootmany4k|128M|rootmany|-c 4K
+h_big|6G|big|-c 128K
+h_vdl|6G|vdl|-c 128K
