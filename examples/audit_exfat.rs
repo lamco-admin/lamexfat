@@ -1,6 +1,6 @@
 //! Prints the tree of an exFAT image in the audit's line format: `audit_exfat IMAGE
 //! [OFFSET [LENGTH [ORACLE]]]`. The first line starts `V`; the rest are sorted entries.
-//! With ORACLE (a file `scripts/audit/ref.py` wrote) it answers that file's `q` lookups.
+//! With ORACLE (a file `scripts/real-images/ref.py` wrote) it answers that file's `q` lookups.
 
 #[path = "../tests/audit/mod.rs"]
 mod audit;

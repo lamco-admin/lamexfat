@@ -1,10 +1,10 @@
 #!/bin/bash
 # distro.sh TAG IMAGE 'INSTALL COMMAND': in a rootful container of IMAGE, install exfatprogs,
-# record its version and format a set of empty sparse images /var/tmp/lamexfat-audit/dist/TAG_*.img
+# record its version and format a set of empty sparse images $LAMEXFAT_WORK/dist/TAG_*.img
 # with that distribution's mkfs.exfat. The host then fills and reads them (batch_dist.sh).
 set -u
 TAG=$1 IMG=$2 INSTALL=$3
-D=/var/tmp/lamexfat-audit/dist
+D=${LAMEXFAT_WORK:-/var/tmp/lamexfat-real-images}/dist
 mkdir -p $D; rm -f $D/${TAG}_*.img
 sudo podman run --rm -v $D:/w "$IMG" sh -c "
 $INSTALL >/w/${TAG}.install 2>&1 || { echo INSTALL-FAILED > /w/${TAG}.ver; exit 0; }

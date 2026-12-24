@@ -1,6 +1,6 @@
 #!/bin/bash
 # batch_dist.sh TAG...: fill (mk.sh EXISTING=1) and compare every dist/TAG_*.img.
-H=$(dirname "$(readlink -f "$0")"); D=/var/tmp/lamexfat-audit
+H=$(dirname "$(readlink -f "$0")"); D=${LAMEXFAT_WORK:-/var/tmp/lamexfat-real-images}
 for tag in "$@"; do
   for f in $D/dist/${tag}_*.img; do
     [ -e "$f" ] || continue

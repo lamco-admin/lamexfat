@@ -5,9 +5,10 @@
 # formatted (from a container) and only filled. Needs sudo.
 set -u
 export PATH=$PATH:/usr/sbin:/sbin
-D=/var/tmp/lamexfat-audit; NAME=$1 SIZE=$2 PROF=$3; shift 3
+D=${LAMEXFAT_WORK:-/var/tmp/lamexfat-real-images}; NAME=$1 SIZE=$2 PROF=$3; shift 3
 HERE=$(dirname "$(readlink -f "$0")")
 IMG=$D/img/$NAME.img
+mkdir -p "$D/img" "$D/mnt"
 if [ "${EXISTING:-0}" != 1 ]; then rm -f "$IMG"; truncate -s "$SIZE" "$IMG"; ${MKFS:-mkfs.exfat} "$@" "$IMG" > $D/img/$NAME.mkfs 2>&1 || { echo "MKFS-FAILED $NAME"; exit 1; }; fi
 if [ "$PROF" != none ]; then
   MNT=$D/mnt/w.$NAME; sudo mkdir -p "$MNT"

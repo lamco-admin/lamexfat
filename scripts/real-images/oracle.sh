@@ -5,7 +5,7 @@
 set -u
 export PATH=$PATH:/usr/sbin:/sbin
 IMG=$1 OUT=$2 OFF=${3:-0} LIM=${4:-0}
-MNT=/var/tmp/lamexfat-audit/mnt/m.$$
+MNT=${LAMEXFAT_WORK:-/var/tmp/lamexfat-real-images}/mnt/m.$$
 HERE=$(dirname "$(readlink -f "$0")")
 sudo mkdir -p "$MNT"
 args=(-f --show --read-only -o "$OFF")

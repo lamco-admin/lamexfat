@@ -1,5 +1,5 @@
 //! Shared by the audit example and tests: reads an image through lamexfat's own API
-//! and prints it in the line format `scripts/audit/ref.py` prints for Linux's driver:
+//! and prints it in the line format `scripts/real-images/ref.py` prints for Linux's driver:
 //! `d PATH`, `f PATH SIZE SHA256`, `E PATH ERROR`, `q PATH RESULT` (tab separated).
 #![allow(dead_code)]
 
