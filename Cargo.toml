@@ -6,7 +6,7 @@
 
 [package]
 name = "lamexfat"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
 authors = [
     "Greg Lamberson <greg@lamco.io>",
@@ -15,7 +15,7 @@ authors = [
 license = "(MIT OR Apache-2.0) AND Apache-2.0"
 description = "Read-only no_std exFAT reader for UEFI bootloaders (removable media), from Lamco Development LLC"
 repository = "https://github.com/lamco-admin/lamexfat"
-homepage = "https://lamco.ai/products/lamboot/"
+homepage = "https://lamco.ai/open-source/lamboot-filesystems/lamexfat/"
 readme = "README.md"
 keywords = ["exfat", "filesystem", "no_std", "uefi", "bootloader"]
 categories = ["filesystem", "embedded", "no-std"]
@@ -23,11 +23,11 @@ rust-version = "1.85"
 documentation = "https://docs.rs/lamexfat"
 include = [
     "src/**/*.rs",
-    "README.md",
-    "NOTICE",
-    "CHANGELOG.md",
-    "LICENSE-APACHE",
-    "LICENSE-MIT",
+    "/README.md",
+    "/NOTICE",
+    "/CHANGELOG.md",
+    "/LICENSE-APACHE",
+    "/LICENSE-MIT",
 ]
 
 [dependencies]
