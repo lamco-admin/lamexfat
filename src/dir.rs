@@ -64,7 +64,10 @@ pub(crate) struct UpcaseEntry {
 /// end-of-directory marker or `length`), bounded against the read cap and a
 /// per-cluster cycle guard. `length` is the `DataLength` in the parent's entry;
 /// the root has no such entry, so its chain alone bounds it. A full last
-/// cluster has no marker, and a contiguous directory has no chain end either.
+/// cluster has no marker, and a contiguous directory has no chain end either,
+/// so only that kind stops at `length`: a chained directory ends at its chain,
+/// as Linux reads it, and a writer that left `length` behind its chain doesn't
+/// hide the entries past it. A `length` of 0 is an empty directory either way.
 fn materialize(
     reader: &mut impl BlockRead,
     geo: &Geometry,
@@ -75,6 +78,7 @@ fn materialize(
     if length == Some(0) {
         return Ok(Vec::new());
     }
+    let length = length.filter(|_| contiguous);
     let csize = geo.cluster_size() as usize;
     let mut out: Vec<u8> = Vec::new();
     let mut cluster = first_cluster;

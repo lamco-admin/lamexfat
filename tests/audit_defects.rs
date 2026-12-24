@@ -1,4 +1,4 @@
-//! Defects the audit found in lamexfat's read path, each a failing test on the branch today.
+//! Defects the audit found in lamexfat's read path, each pinned by a hand-built volume.
 //! Volumes are laid out by hand (512-byte clusters); where Linux's exfat driver was the
 //! oracle on a real image, the dossier names the image and what Linux showed.
 
@@ -273,6 +273,18 @@ fn a_chained_directory_is_read_to_the_end_of_its_chain() {
         "{} entries, none of them in the second cluster",
         names.len()
     );
+}
+
+/// D3, the boundary: DataLength 0 is an empty directory whether or not it has a chain, as in
+/// Linux (image `x_dir_dlen_zero`), so following the chain must not apply to it.
+#[test]
+fn a_chained_directory_with_data_length_zero_is_empty() {
+    let mut v = Volume::new(8);
+    fill(&mut v, 2, &[entry_set("dir", true, 3, 0, false)]);
+    v.set_fat(3, END_OF_CHAIN);
+    fill(&mut v, 3, &root_filler(1));
+    let mut fs = open(v);
+    assert!(fs.read_dir(Path::new(b"/dir")).unwrap().is_empty());
 }
 
 /// Controls: the same entries in the first root cluster work, so the failures above are
