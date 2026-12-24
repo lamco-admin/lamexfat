@@ -113,13 +113,18 @@ callers that already handle `Error`.
   against" table, and says that `read` stops at 256 MiB while `read_at` streams
   larger files. A set that fails its checksum is skipped, and a volume with no
   up-case table, or one holding only ASCII, folds ASCII only.
+- The "Checked against" section also covers volumes formatted by Windows 11, read
+  after a clean shutdown and after a power cut, and says that a BitLocker volume
+  is refused with `BadVbr(BadMagic)`.
 - `Metadata::size` is documented as it behaves: A directory reports its
   `DataLength`, and only the root is 0.
 - **Provenance.** Every file under `src/` carries a copyright notice, SPDX line
   kept. The four files adapted from exfat-slim (`dir.rs`, `fat.rs`, `upcase.rs`
   and `vbr.rs`) say "Adapted from exfat-slim by David Haig (Apache-2.0);
   modifications Copyright 2026 Lamco Development LLC", and the others say
-  "Copyright 2026 Lamco Development LLC". `NOTICE` names David Haig, the author
+  "Copyright 2026 Lamco Development LLC". The fuzz crate and
+  `tests/denial_of_boot.rs`, which already had an SPDX line, get the same
+  copyright line. `NOTICE` names David Haig, the author
   in exfat-slim's `Cargo.toml`, and its repository. The copyright year in
   `LICENSE-MIT` and `LICENSE-APACHE` is 2026, the year of the first commit. The
   README and the crate docs no longer call exfat-slim a clean-room reader, which

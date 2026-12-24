@@ -116,8 +116,22 @@ images were deleted after it, and none of them held the three defects).
 | Rocky 10 (EPEL) | 1.2.8 | 8 | 8 of 8 | audit |
 
 Each distribution's images are `mkfs.exfat` defaults, `-c 512`, `-c 4K`, `-c 32K`,
-`-s 4096`, `--pack-bitmap`, `-L` and `-U`. Windows, macOS, camera and SD
-Association formatters aren't in the table: No volume from them was checked.
+`-s 4096`, `--pack-bitmap`, `-L` and `-U`. macOS, camera and SD Association
+formatters aren't covered: No volume from them was checked.
+
+Windows 11 volumes were checked separately, by hand. A Windows 11 (25H2, build
+26100) guest formatted two 1 GiB volumes with `format.com`, one with the default
+32 KiB clusters and one with 4 KiB clusters (`/A:4096`) and a label with a
+non-ASCII character, and wrote the same tree of 3,231 entries to each: Names
+outside ASCII, long names, empty files and files of several sizes. Each volume
+was read by Linux's exfat driver on a read-only loop mount and by lamexfat 0.2.0,
+once after Windows shut down cleanly and once after the host cut the guest's
+power while it was writing. Every entry's path, size and SHA-256, and the label
+and serial, matched in all four cases. Linux's `fsck.exfat` reported both volumes
+clean after the shutdown, and after the cut it found two corrupted files on each
+and the volume-dirty flag was set. A volume that Windows had encrypted with
+BitLocker is refused with `BadVbr(BadMagic)`. That's one write pattern and one
+cut on one Windows build, and the images aren't in the repository.
 
 ## Basis
 
