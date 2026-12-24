@@ -121,8 +121,11 @@ Association formatters aren't in the table: No volume from them was checked.
 
 ## Basis
 
-It vendors the parsing core of exfat-slim (Apache-2.0), a clean-room reader,
-not GPL kernel or userspace source. See [`NOTICE`](NOTICE) for attribution.
+lamexfat's own modules were written without reading the Linux kernel or
+exfatprogs sources. Four modules, `src/dir.rs`, `src/fat.rs`, `src/upcase.rs`
+and `src/vbr.rs`, are adapted from [exfat-slim](https://github.com/ninjasource/exfat-slim)
+by David Haig, an Apache-2.0 exFAT reader. See [`NOTICE`](NOTICE) for
+attribution.
 
 ## Contributing
 
@@ -133,17 +136,19 @@ driver.
 
 ## License
 
-The four files vendored from exfat-slim, `src/dir.rs`, `src/fat.rs`,
+The four files adapted from exfat-slim, `src/dir.rs`, `src/fat.rs`,
 `src/upcase.rs` and `src/vbr.rs`, are licensed under the Apache License,
-Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) only, as exfat-slim is.
-Everything else is licensed under either of
+Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)) only, as exfat-slim is. Each
+names David Haig as the author of what it adapts, and Lamco Development LLC
+holds the copyright in the modifications. Everything else is Copyright 2026
+Lamco Development LLC and licensed under either of
 
 - Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 - MIT license ([LICENSE-MIT](LICENSE-MIT))
 
 at your option. Each file's SPDX header says which applies. The crate as a
 whole is `(MIT OR Apache-2.0) AND Apache-2.0`, so using it means meeting the
-Apache-2.0 terms for the vendored files. See [`NOTICE`](NOTICE) for
+Apache-2.0 terms for the adapted files. See [`NOTICE`](NOTICE) for
 attribution.
 
 ### Contribution

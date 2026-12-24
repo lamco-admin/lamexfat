@@ -21,9 +21,11 @@
 //! label and geometry it refuses are listed in the README. [`Error`],
 //! [`VbrReason`], [`EntryKind`] and [`DirEntry`] are `#[non_exhaustive]`.
 //!
-//! Clean-room status: the on-disk parsing is adapted from `exfat-slim`
-//! (`github.com/ninjasource/exfat-slim`, Apache-2.0) — see `NOTICE` and the
-//! per-file headers. New code is `MIT OR Apache-2.0`.
+//! Provenance: lamexfat's own modules were written without reading the Linux
+//! kernel or exfatprogs sources. Four modules (`dir`, `fat`, `upcase` and `vbr`)
+//! are adapted from `exfat-slim` by David Haig
+//! (`github.com/ninjasource/exfat-slim`, Apache-2.0); see `NOTICE` and the
+//! per-file headers. The other modules are `MIT OR Apache-2.0`.
 
 #![cfg_attr(not(test), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
