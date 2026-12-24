@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Mount fuzzing: arbitrary bytes through `ExFat::open` — VBR parse, the
 //! boot-region checksum, the root metadata scan, and the up-case table load.
 //! The mount must reject or accept without ever panicking, over-reading, or

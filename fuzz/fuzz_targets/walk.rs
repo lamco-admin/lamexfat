@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Tree-walk fuzzing: mount, then enumerate the whole directory tree and read
 //! every file. Exercises directory entry-set decode, the FAT / NoFatChain
 //! follow, name decode, and the file read path together. A global budget bounds

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! What the fuzz targets share: an in-memory volume, the boot-region repair that
 //! lets mutated inputs mount, and the per-call read budget.
 //!

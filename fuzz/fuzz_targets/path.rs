@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Resolver fuzzing: an arbitrary image and path. The path is hostile by
 //! construction — embedded separators, `.` components, non-UTF-8 bytes, names
 //! longer than any on disk — and every lookup must terminate without panicking.

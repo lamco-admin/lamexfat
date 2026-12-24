@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! How many corpus inputs mount, and how the rest fail, after the same
 //! preparation the fuzz targets apply.
 //!

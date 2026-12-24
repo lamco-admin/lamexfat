@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Denial-of-boot guard: a hostile `DataLength` must be refused before it can
 //! drive a multi-GiB allocation, while the streaming path stays usable.
 //!
