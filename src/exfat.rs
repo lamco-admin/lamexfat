@@ -41,7 +41,8 @@ pub struct Metadata {
 }
 
 impl Metadata {
-    /// File size in bytes (`DataLength`); 0 for a directory.
+    /// File size in bytes (`DataLength`). A directory reports the length of its
+    /// entries on disk, and the root is 0.
     pub fn size(&self) -> u64 {
         self.size
     }
@@ -107,8 +108,9 @@ pub struct ExFat<R: BlockRead> {
 
 impl<R: BlockRead> ExFat<R> {
     /// Mount: read + validate the boot sector (magic, geometry, boot-region
-    /// checksum), cache geometry, load the up-case table, and read the volume
-    /// label. `device_size_bytes` is accepted for parity / future bounds checks.
+    /// checksum), cache geometry, scan the whole root directory for the up-case
+    /// table and the volume label, and load the table. `device_size_bytes` is
+    /// accepted for parity / future bounds checks.
     pub fn open(mut reader: R, _device_size_bytes: u64) -> Result<Self> {
         // The Backup Boot Region (sectors 12 to 23) is a copy of the main one,
         // there for when the main region is damaged.

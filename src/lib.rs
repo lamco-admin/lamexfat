@@ -5,13 +5,20 @@
 //! exFAT is never on the UEFI ESP (always FAT32 by spec), so `lamexfat` serves
 //! **removable/utility media** — reading a kernel + initrd or a boot image off an
 //! exFAT-formatted USB stick or SD card, including the `> 4 GiB` payloads FAT32
-//! cannot hold. The public surface mirrors `lamxfs::Xfs` / the `lam*` family, so a
+//! cannot hold (stream those with [`ExFat::read_at`]; [`ExFat::read`] stops at
+//! [`MAX_FILE_BYTES`]). The public surface mirrors `lamxfs::Xfs` / the `lam*` family, so a
 //! bootloader `FsBackend` adapter is a one-for-one mirror of the others.
 //!
 //! Read-only by construction: there is no write path, allocator, or bitmap
 //! mutation. Every on-disk count/offset/cluster-chain is bounds- and
 //! cycle-checked, and [`ExFat::read`] caps its allocation at [`MAX_FILE_BYTES`]
 //! so a hostile `DataLength` cannot drive a denial-of-boot.
+//!
+//! A listing from [`ExFat::read_dir`] carries each entry's size, so a caller
+//! doesn't need [`ExFat::metadata`], which rescans the directory, per name. An
+//! entry set that fails its checksum is skipped, and the up-case table, volume
+//! label and geometry it refuses are listed in the README. [`Error`],
+//! [`VbrReason`], [`EntryKind`] and [`DirEntry`] are `#[non_exhaustive]`.
 //!
 //! Clean-room status: the on-disk parsing is adapted from `exfat-slim`
 //! (`github.com/ninjasource/exfat-slim`, Apache-2.0) — see `NOTICE` and the

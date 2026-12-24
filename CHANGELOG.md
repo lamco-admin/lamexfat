@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+This release is a 0.2.0, not a 0.1.3. `Error`, `VbrReason`, `EntryKind` and
+`DirEntry` become `#[non_exhaustive]`, which breaks a `match` on the three enums
+without a wildcard arm and any struct expression or pattern without `..` for
+`DirEntry`, and `DirEntry` gains a public `size` field. Below 1.0 a breaking
+change takes the minor number. `cargo semver-checks` against 0.1.2 reports
+two lints, `enum_marked_non_exhaustive` (the three enums) and
+`struct_marked_non_exhaustive` (`DirEntry`, which also covers its added field),
+and the fixes alone would have passed as a patch. The behavior changes below need no code change from
+callers that already handle `Error`.
+
+### Breaking
+
+- `Error`, `VbrReason`, `EntryKind` and `DirEntry` are `#[non_exhaustive]`. Add a
+  `_` arm to a `match` on the three enums, and `..` to a `DirEntry` pattern.
+  Only the crate builds a `DirEntry`, from `ExFat::read_dir`, so there's no
+  public constructor, and a struct expression outside the crate no longer
+  compiles.
+- `DirEntry` has a new public field, `size: u64`, the entry's `DataLength`.
+- Mount reads the root directory's whole chain, not its first cluster. A root
+  whose chain loops, or can't be read to its end, is refused at mount with the
+  typed error (`dir_cycle`, `cluster_oob`, `io_dir`) a listing returned before.
+  No path could be resolved through such a root. A mount that failed to read the
+  root's first cluster reports `io_dir` where it reported `io_root`.
+
 ### Fixed
 
 - **Names holding `/` or NUL, and the names `.` and `..`, were listed.** A
@@ -49,6 +73,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   length is the `DataLength` in its parent's entry, and the walk stops there.
   A directory with `DataLength` 0 lists as empty. The root has no such entry
   and still ends at its chain or its marker.
+- **A directory on a FAT chain was cut at its `DataLength`.** The fix for a full
+  contiguous directory applied the parent entry's `DataLength` to every
+  directory. With the `DataLength` of a 19-cluster, 60-file chained directory set
+  to 1,024 bytes, Linux lists 60 files and lamexfat listed 6 with no error. Only
+  a NoFatChain directory has no other end. A directory on a FAT chain is read to
+  the end of its chain, which the cycle guard and the directory cap bound, and a
+  `DataLength` of 0 is still an empty directory, as Linux treats it.
+- **A volume label padded with NUL units came back with them.** A label written
+  with `CharacterCount` 11 and unused units zero, which Linux shows without the
+  padding, was returned as the letters and the NULs, and a label of only
+  padding as eleven NULs. Trailing NUL units are dropped now, and an empty
+  result is no label.
+- **The label and the up-case table were looked for in the root's first cluster
+  only.** All four exfatprogs versions write both there, but a relabel on a root
+  that has grown past one cluster can leave the label entry later (Linux
+  reports it, lamexfat showed no label), and an up-case entry in a later
+  cluster was never loaded, so names outside ASCII stopped matching
+  case-insensitively with no error. Mount now scans the root's whole chain.
+
+### Added
+
+- `DirEntry::size`, so a listing doesn't need `metadata` per entry. `metadata`
+  rescans the whole directory on every call: on a 5,000-file directory with 4 KiB
+  clusters, a listing followed by `metadata` for each entry was 1,960,000 block
+  reads (3.9 GB) against 392 for the listing.
+- `scripts/real-images`, the by-hand check that formats volumes with
+  `mkfs.exfat`, fills them through Linux's exfat driver, and compares lamexfat
+  with that driver entry by entry. It needs root, exfatprogs and python3, and
+  isn't a CI job. The `audit_exfat` and `audit_cost` examples and the
+  `audit_defects`, `audit_hostile`, `real_images`, `dir_entry_size` and
+  `non_exhaustive_enums` tests go with it. No fixture images are added.
+
+### Changed
+
+- The README says what lamexfat reads, refuses and ignores, adds a "Checked
+  against" table, and says that `read` stops at 256 MiB while `read_at` streams
+  larger files. A set that fails its checksum is skipped, and a volume with no
+  up-case table, or one holding only ASCII, folds ASCII only.
+- `Metadata::size` is documented as it behaves: A directory reports its
+  `DataLength`, and only the root is 0.
 
 ## [0.1.2] - 2026-10-15
 
