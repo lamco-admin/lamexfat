@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Path resolution: walk `/`-separated components from the root directory to the
 //! target entry set.
 

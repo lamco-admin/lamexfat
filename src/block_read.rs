@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! The `BlockRead` trait — the byte source `lamexfat` reads a volume through.
 
 /// Block-level reads for a mounted volume.

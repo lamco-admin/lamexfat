@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Borrowed filesystem path newtype.
 
 /// A path within the volume, as raw bytes. Components are `/`-separated; empty

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Adapted from exfat-slim by David Haig (Apache-2.0); modifications Copyright 2026 Lamco Development LLC
 //! The up-case table: exFAT is case-insensitive, case-preserving, so name
 //! lookup up-cases both sides.
 //!

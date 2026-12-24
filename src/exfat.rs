@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! The public `ExFat<R>` handle and its result types.
 
 use alloc::{string::String, vec, vec::Vec};

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! UTF-16 file-name handling: case-insensitive compare against a UTF-8 query,
 //! and lossy decode for directory listings.
 

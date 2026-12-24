@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! File data reads over the cluster chain, honoring `ValidDataLength` (bytes
 //! between `ValidDataLength` and `DataLength` read as zeros, per the exFAT spec).
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! `lamexfat` — a `no_std` + `alloc` **read-only** exFAT filesystem reader for
 //! UEFI bootloaders.
 //!

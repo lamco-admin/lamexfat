@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Adapted from exfat-slim by David Haig (Apache-2.0); modifications Copyright 2026 Lamco Development LLC
 //! Directory walk: materialize a directory's entries, then decode each entry
 //! set (File `0x85` + StreamExtension `0xC0` + FileName `0xC1`) with its
 //! `SetChecksum`.

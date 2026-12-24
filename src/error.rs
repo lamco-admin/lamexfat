@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright 2026 Lamco Development LLC
 //! Typed error surface with stable `&'static str` tokens.
 //!
 //! Every error carries a stable vocabulary token (see [`Error::token`]) so a

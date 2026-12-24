@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+// Adapted from exfat-slim by David Haig (Apache-2.0); modifications Copyright 2026 Lamco Development LLC
 //! Cluster-chain traversal: the File Allocation Table follow and the NoFatChain
 //! contiguous case, plus the one primitive that reads a logical byte range out
 //! of a data stream.
